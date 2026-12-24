@@ -19,9 +19,15 @@ accumulated state.
 
 ## Import tools (v0.2+ — translators)
 
-All importers are **dry-run by default** (`apply=True` writes, after the
-operator approves); existing material is never overwritten, and re-imports
-skip + report.
+All importers are **dry-run by default**; `apply=True` writes. The tools ask the
+agent to get your approval first, but **nothing enforces it**: `apply=True` is an
+ordinary argument the model can set itself. `claude_import_mcp` can add MCP
+servers this way, and an MCP server is a command that runs on your machine. Only
+enable this plugin for an agent you trust with that, and check what it imported.
+
+Existing skills and subagents are not overwritten, and re-imports skip + report.
+`claude_import_mcp` merges by server name, so a server with the same name is
+replaced.
 
 - `claude_import_scan` — inventory everything importable (skills/commands/subagents/MCP/memory)
 - `claude_import_skills` — user-authored skills → protoAgent skills (same open SKILL.md standard; spec-normalized names, provenance metadata)
@@ -62,29 +68,30 @@ All reads go through a path fence (no absolute paths, no `..`, symlink escapes
 refused) and are byte-capped. MCP env/header **values are never echoed** — key
 names only.
 
+## Export tool
+
+- `claude_export_snapshot` — packages your Claude Code skills, commands,
+  subagents, MCP servers and a project's `CLAUDE.md` as a **protoAgent agent
+  snapshot** zip that `protoagent agent import` reads. Dry run by default;
+  `apply=True` writes the zip (to `out`, or the current directory), with the same
+  caveat as the importers. MCP credential values are nulled and listed. Project
+  memory is left out unless you pass `include_memory=True`, and a zip that carries
+  it is not safe to publish. Read the `REVIEW.md` inside before sharing.
+
 ## Roadmap
 
-- v0.2 — translators: Claude skills → protoAgent skills (same open SKILL.md
-  standard), slash commands → `user_facing`/`slash` skills, MCP servers →
-  `mcp.servers` via `apply_settings`, subagent markdown → `SubagentConfig`;
-  hooks report-only (protoAgent's equivalent is middleware, not a hook table).
-- v0.3 — `claude_import_claude_md` (repo operating instructions → knowledge), and
-  `claude_import_memory` now imports **all** topics by default (the old `limit=100`
-  capped large project memories).
-- v0.4 — `claude_export_snapshot`: package a translated setup as a **protoAgent agent
-  snapshot** (ADR 0091) that `protoagent agent import` consumes directly. One artifact
-  schema, not two — the bundle inherits that format's plan/consent gate, its
-  `required_secrets` inventory and its REVIEW.md. MCP credential values are nulled and
-  listed; memory is an opt-in seed that marks the bundle non-publishable; `CLAUDE.md` rides
-  knowledge, not SOUL (it is instructions, not a persona).
-- Later — console rail view for browsing memory; a `SOUL.md`-addendum mode for CLAUDE.md
-  (always-in-context instead of retrievable).
+Not built yet: a console rail view for browsing memory, and a `SOUL.md`-addendum
+mode for `CLAUDE.md` (always in context instead of retrievable).
 
 ## Install
 
+From a protoAgent checkout:
+
 ```
-plugin install https://github.com/protoLabsAI/claude-bridge-plugin
+python -m server plugin install https://github.com/protoLabsAI/claude-bridge-plugin
 ```
+
+Or use **Settings → Plugins → Install from URL** in the console.
 
 Then enable `claude_bridge` in the console (ships disabled — enabling is the
 operator's trust decision). No pip deps, no network access.
